@@ -204,7 +204,9 @@ const App = (() => {
     : esFondo(tok) ? { letras: String(nombre || '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, ' ').trim().split(' ')[0].slice(0, 4).toUpperCase() || 'FI', cls: 'fondo' } : null);
   const LOGO_GESTORA = { 'ishares.com': 'icons/etf/ishares.svg', 'vanguard.com': 'icons/etf/vanguard.svg', 'etf.dws.com': 'icons/etf/xtrackers.svg',
     'invesco.com': 'icons/etf/invesco.svg', 'amundi.com': 'icons/etf/amundi.svg', 'vaneck.com': 'icons/etf/vaneck.svg' };
-  const logoGestora = (nombre, tok) => { const g = GESTORAS.find(([re]) => re.test(nombre || '')); const dom = g ? g[1] : GESTORA_DE_ETF[tok]; return dom ? (LOGO_GESTORA[dom] || `https://www.google.com/s2/favicons?domain=${dom}&sz=64`) : null; };
+  // ETF de la misma gestora que se distinguen por color: IWDA (World) verde, IUSN (Small Cap) amarillo; el resto de iShares, el azul de siempre.
+  const LOGO_POR_ETF = { IWDA: 'icons/etf/ishares-verde.svg', IUSN: 'icons/etf/ishares-amarillo.svg' };
+  const logoGestora = (nombre, tok) => { if (LOGO_POR_ETF[tok]) return LOGO_POR_ETF[tok]; const g = GESTORAS.find(([re]) => re.test(nombre || '')); const dom = g ? g[1] : GESTORA_DE_ETF[tok]; return dom ? (LOGO_GESTORA[dom] || `https://www.google.com/s2/favicons?domain=${dom}&sz=64`) : null; };
   function registerCustomStocks() {
     Object.entries(settings.customStocks || {}).forEach(([tok, m]) => {
       if (!/^[A-Z0-9.]{1,10}$/.test(tok) || COINS[tok]) return;

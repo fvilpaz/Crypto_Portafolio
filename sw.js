@@ -15,6 +15,8 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/etf/ishares.svg',
+  './icons/etf/ishares-verde.svg',
+  './icons/etf/ishares-amarillo.svg',
   './icons/etf/vanguard.svg',
   './icons/etf/xtrackers.svg',
   './icons/etf/invesco.svg',
