@@ -187,6 +187,7 @@
       <a href="#sec-distribucion" class="nav-link">Distribución</a>
       <a href="#sec-evolucion" class="nav-link">Evolución</a>
       <a href="#sec-staking" class="nav-link">Staking</a>
+      <a href="#sec-reservas" class="nav-link">Reservas</a>
       <a href="#sec-airdrops" class="nav-link">Airdrops</a>
 
       <a href="#sec-movimientos" class="nav-link">Movimientos</a>
@@ -362,6 +363,20 @@
       <div class="staking-grid" id="staking-grid">
         <!-- populated by JS -->
       </div>
+    </details>
+
+    <!-- ═══ RESERVAS ═══ (dinero sin invertir: solo suma en el total) -->
+    <details class="section collapsible-section" id="sec-reservas">
+      <summary class="section-header collapsible-header">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Reservas
+          <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </h2>
+        <span class="section-badge reservas-badge" id="reservas-total"></span>
+      </summary>
+      <div class="staking-grid" id="reservas-lista"></div>
+      <button type="button" class="hide-btn reservas-btn" id="reservas-add">Añadir</button>
     </details>
 
     <!-- ═══ AIRDROPS ═══ -->

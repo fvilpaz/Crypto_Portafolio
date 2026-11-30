@@ -2207,3 +2207,17 @@ body.light .fervis-msg.fervis { background: var(--bg-secondary); }
 .fervis-mini[hidden] { display: none; }
 .fervis-estado { margin: 0; color: var(--text-secondary); font-size: 12px; }
 .fervis-modal h3:focus { outline: none; }   /* el título recibe el foco al abrir en móvil; no hace falta marcarlo */
+
+/* Reservas (tarjetas como las de Staking) */
+.reservas-badge { background: var(--accent-blue-bg); color: var(--accent-blue); }
+.reserva-icono { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #003399; color: #ffcc00; font-weight: 700; }
+.reserva-editar { border: 0; cursor: pointer; font-family: inherit; }
+.reserva-titulo { border: 0; padding: 0; background: none; color: var(--text-primary); font: inherit; cursor: pointer; text-align: left; }
+.reserva-tipo { font-size: 12px; color: var(--text-muted); }
+.reserva-ancho { grid-column: 1 / -1; }
+.reserva-form { display: grid; gap: 10px; }
+.reserva-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; background: var(--bg-card); color: var(--text-primary); font: inherit; }
+.reserva-form input:focus { outline: none; border-color: var(--accent-yellow); }
+.reserva-botones { display: flex; gap: 10px; }
+.hide-btn.reservas-btn { width: auto; margin: 0; padding: 8px 16px; }
+#reservas-add { margin-top: 12px; }

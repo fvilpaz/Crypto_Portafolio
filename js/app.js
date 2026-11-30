@@ -822,6 +822,77 @@ const App = (() => {
   const getCosmosPct = getSatPct;   // alias para no romper llamadas internas
 
   // ── RENDER ──
+  // ── RESERVAS ── dinero en euros sin invertir (settings.reservas: [{ nombre, eur, tae }]). Solo suma en el total de arriba:
+  // no es un activo, así que no entra en Crypto, Bolsa, porcentajes, plan, tarjeta del mes ni ganancias.
+  const getReservas = () => (Array.isArray(settings.reservas) ? settings.reservas : []);
+  const getTotalReservasEur = () => getReservas().reduce((s, r) => s + (Number(r?.eur) || 0), 0);
+  const parseSaldo = (v) => Math.max(/^\s*\d+\.\d{1,2}\s*$/.test(v) ? parseFloat(v) : parseNum(v), 0);   // admite 1000,50 y 1000.50
+
+  const pintaTotalReservas = () => { document.getElementById('reservas-total').textContent = fmtCurrency(getTotalReservasEur() / EUR_USD); };
+
+  let reservaEditando = null;   // índice de la tarjeta abierta en edición (lápiz)
+
+  // Una tarjeta como las de Staking; con el lápiz se edita en la propia tarjeta.
+  function renderReservas() {
+    pintaTotalReservas();
+    const lista = document.getElementById('reservas-lista');
+    if (lista.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // no repintar mientras escribes (la cartera se refresca sola)
+    const enEuros = (eur) => fmtCurrency(eur / EUR_USD);
+    lista.replaceChildren(...getReservas().map((r, i) => {
+      const eur = Number(r.eur) || 0, tae = Number(r.tae) || 0, anual = eur * tae / 100, mensual = eur * (Math.pow(1 + tae / 100, 1 / 12) - 1);
+      const card = document.createElement('div'); card.className = 'staking-card';
+      card.innerHTML = `
+        <div class="staking-card-header">
+          <div class="token-info"><span class="reserva-icono">€</span>
+            <div><button type="button" class="reserva-titulo" title="Cambiar el nombre"><span class="token-name"></span> ✎</button><div class="reserva-tipo">Cuenta remunerada</div></div>
+          </div>
+          <button type="button" class="staking-apr reserva-editar" title="Editar">${tae ? fmtInput(tae, 2) + '% TAE ' : ''}✎</button>
+        </div>`;
+      card.querySelector('.token-name').textContent = r.nombre || 'Sin nombre';   // el nombre va como texto, nunca como HTML
+      const abre = (cual) => () => {
+        reservaEditando = reservaEditando === i ? null : i; document.activeElement.blur(); renderReservas();
+        lista.querySelectorAll('.reserva-form input')[cual]?.focus();
+      };
+      card.querySelector('.reserva-titulo').addEventListener('click', abre(0));
+      card.querySelector('.reserva-editar').addEventListener('click', abre(2));
+
+      if (reservaEditando !== i) {
+        card.insertAdjacentHTML('beforeend', `
+          <div class="staking-stats">
+            <div class="reserva-ancho"><div class="staking-stat-label">Saldo</div><div class="staking-stat-value">${enEuros(eur)}</div></div>
+            <div><div class="staking-stat-label">Ingreso/año</div><div class="staking-stat-value positive">${enEuros(anual)}</div></div>
+            <div><div class="staking-stat-label">Ingreso/mes</div><div class="staking-stat-value positive">${enEuros(mensual)}</div></div>
+          </div>`);
+        return card;
+      }
+
+      const form = document.createElement('form'); form.className = 'reserva-form';
+      const campo = (etiqueta, valor, decimal) => {
+        const label = document.createElement('label'); label.className = 'staking-stat-label'; label.textContent = etiqueta;
+        const el = document.createElement('input'); el.type = 'text'; el.value = valor; if (decimal) el.inputMode = 'decimal';
+        label.append(el); form.append(label); return el;
+      };
+      const nombre = campo('Nombre', r.nombre || '', false); nombre.placeholder = 'Entidad';
+      const saldo = campo('Saldo en €', eur ? fmtInput(eur, 2) : '', true);
+      const interes = campo('TAE %', tae ? fmtInput(tae, 2) : '', true);
+      const botones = document.createElement('div'); botones.className = 'reserva-botones';
+      botones.innerHTML = '<button type="submit" class="hide-btn reservas-btn">Guardar</button><button type="button" class="hide-btn reservas-btn reserva-quitar">Quitar</button>';
+      form.append(botones);
+      const cierra = () => { reservaEditando = null; document.activeElement.blur(); persist(); renderHero(); renderReservas(); };
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        settings.reservas = getReservas().map((x, j) => (j === i ? { nombre: nombre.value.trim(), eur: parseSaldo(saldo.value), tae: parseSaldo(interes.value) } : x));
+        cierra();
+      });
+      botones.querySelector('.reserva-quitar').addEventListener('click', () => {
+        if (!confirm('¿Quitar esta reserva?')) return;
+        settings.reservas = getReservas().filter((_, j) => j !== i); cierra();
+      });
+      card.append(form);
+      return card;
+    }));
+  }
+
   function render() {
     renderHero();
     renderCards();
@@ -832,6 +903,7 @@ const App = (() => {
     renderAllocation();
     renderEvolutionChart();
     renderStaking();
+    renderReservas();
     renderAirdrops();
 
     renderTransactions();
@@ -841,9 +913,10 @@ const App = (() => {
   function renderHero() {
     // portfolio ya incluye TODAS las monedas (también las tag staking/airdrop).
     // NO sumar getTotalAirdropValue por encima: duplicaría los airdrops.
-    const totalValue = getTotalPortfolioValue();
+    const invertido = getTotalPortfolioValue();
+    const totalValue = invertido + getTotalReservasEur() / EUR_USD;
     const totalCost = getTotalCost();
-    const totalPnl = totalValue - totalCost;
+    const totalPnl = invertido - totalCost;
     const totalPnlPct = totalCost > 0 ? totalPnl / totalCost : 0;
 
     const heroEl = document.getElementById('hero-value');
@@ -3823,6 +3896,14 @@ Aceptar = ponerlas a cero (se registra una Venta de todo). Cancelar = dejarlas c
         plegados = plegados.filter(id => id !== sec.id).concat(sec.open ? [] : [sec.id]);
         try { localStorage.setItem(PLEGADOS_KEY, JSON.stringify(plegados)); } catch (e) { /* sin almacenamiento: no se recuerda */ }
       });
+    });
+    // Reservas es al revés: plegada salvo que la hayas dejado abierta.
+    const secReservas = document.getElementById('sec-reservas');
+    try { secReservas.open = localStorage.getItem('miCartera.reservasAbierta') === '1'; } catch (e) { /* sin almacenamiento: plegada */ }
+    secReservas.addEventListener('toggle', () => { try { localStorage.setItem('miCartera.reservasAbierta', secReservas.open ? '1' : '0'); } catch (e) { /* no se recuerda */ } });
+    document.getElementById('reservas-add').addEventListener('click', () => {
+      settings.reservas = [...getReservas(), { nombre: '', eur: 0 }]; reservaEditando = getReservas().length - 1; persist(); document.activeElement.blur(); renderReservas();
+      document.querySelector('#reservas-lista .reserva-form input')?.focus();
     });
     // Un enlace del menú a un apartado cerrado lo abre (si no, saltaría a un título plegado)
     navLinks.forEach(l => l.addEventListener('click', () => {
