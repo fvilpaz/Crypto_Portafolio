@@ -1,46 +1,46 @@
 {
-  "actualizado": "2026-12-11T23:41:40+00:00",
+  "actualizado": "2026-12-12T22:25:25+00:00",
   "fuentes": "DefiLlama (TVL, comisiones, ingresos, stablecoins) y CoinGecko (empresas con crypto)",
   "tvl_total": {
-    "usd": 58710833351,
-    "cambio_7d_pct": -8.1
+    "usd": 59340859276,
+    "cambio_7d_pct": 2.7
   },
   "stablecoins": {
-    "usd": 280538322451.54,
-    "flujo_7d_usd": 1030104134.539978
+    "usd": 280854948577.94,
+    "flujo_7d_usd": 1942700425.9400024
   },
   "monedas": [
     {
       "simbolo": "BTC",
       "nombre": "Bitcoin",
-      "tvl_usd": 548414720.9701732,
-      "comisiones_30d_usd": 2661911.9900000007,
-      "comisiones_cambio_7d_pct": -42.61,
-      "ingresos_30d_usd": 866798.5399999998
+      "tvl_usd": 564201212.5762135,
+      "comisiones_30d_usd": 2612223.4300000006,
+      "comisiones_cambio_7d_pct": -58.16,
+      "ingresos_30d_usd": 850685.9099999998
     },
     {
       "simbolo": "ETH",
       "nombre": "Ethereum",
-      "tvl_usd": 31984135415.993423,
-      "comisiones_30d_usd": 385323667.7799988,
-      "comisiones_cambio_7d_pct": 61.1,
-      "ingresos_30d_usd": 84728184.3800002
+      "tvl_usd": 32288997568.416664,
+      "comisiones_30d_usd": 382945747.20999867,
+      "comisiones_cambio_7d_pct": -2.32,
+      "ingresos_30d_usd": 84038009.13000019
     },
     {
       "simbolo": "SOL",
       "nombre": "Solana",
-      "tvl_usd": 4002121051.308647,
-      "comisiones_30d_usd": 227588825.91000032,
-      "comisiones_cambio_7d_pct": -7.66,
-      "ingresos_30d_usd": 83619880.14000024
+      "tvl_usd": 4037657599.072993,
+      "comisiones_30d_usd": 226711404.58000028,
+      "comisiones_cambio_7d_pct": -11.8,
+      "ingresos_30d_usd": 85185426.43000026
     },
     {
       "simbolo": "ATOM",
       "nombre": "Cosmos Hub",
-      "tvl_usd": 86787.36618873858,
-      "comisiones_30d_usd": 2763.8000000000006,
-      "comisiones_cambio_7d_pct": 31.94,
-      "ingresos_30d_usd": 863.8099999999998
+      "tvl_usd": 85696.05749164126,
+      "comisiones_30d_usd": 2798.6500000000005,
+      "comisiones_cambio_7d_pct": 16.59,
+      "ingresos_30d_usd": 880.1299999999999
     },
     {
       "simbolo": "TIA",
@@ -54,7 +54,7 @@
   "tenedores": {
     "bitcoin": {
       "total": 1281050.3592943659,
-      "valor_usd": 60043297120.43301,
+      "valor_usd": 61554531350.60553,
       "pct_suministro": 6.1,
       "n_empresas": 181,
       "top": [
@@ -65,7 +65,7 @@
           "cantidad": 853000.0,
           "pct_suministro": 4.062,
           "coste_usd": 64323142680.0,
-          "valor_usd": 39980420810.264565
+          "valor_usd": 40986691007.985146
         },
         {
           "nombre": "Strive",
@@ -74,7 +74,7 @@
           "cantidad": 44210.0,
           "pct_suministro": 0.211,
           "coste_usd": 3844856204.0,
-          "valor_usd": 2072138808.935283
+          "valor_usd": 2124292625.3962758
         },
         {
           "nombre": "Twenty One Capital",
@@ -83,7 +83,7 @@
           "cantidad": 44035.14,
           "pct_suministro": 0.21,
           "coste_usd": 3722815219.3832,
-          "valor_usd": 2063943057.0210004
+          "valor_usd": 2115890593.9898791
         },
         {
           "nombre": "Metaplanet",
@@ -92,7 +92,7 @@
           "cantidad": 44000.0,
           "pct_suministro": 0.21,
           "coste_usd": 3896249023.48,
-          "valor_usd": 2062296032.4169292
+          "valor_usd": 2114202115.300523
         },
         {
           "nombre": "Bitcoin Standard Treasury Company",
@@ -101,13 +101,13 @@
           "cantidad": 30021.0,
           "pct_suministro": 0.143,
           "coste_usd": null,
-          "valor_usd": 1407095208.8451962
+          "valor_usd": 1442510493.259932
         }
       ]
     },
     "ethereum": {
       "total": 8149577.229976,
-      "valor_usd": 11779366656.612543,
+      "valor_usd": 11963604128.19423,
       "pct_suministro": 6.66,
       "n_empresas": 35,
       "top": [
@@ -118,7 +118,7 @@
           "cantidad": 6101827.0,
           "pct_suministro": 4.989,
           "coste_usd": null,
-          "valor_usd": 8819556583.112448
+          "valor_usd": 8957500570.485666
         },
         {
           "nombre": "SharpLink",
@@ -127,7 +127,7 @@
           "cantidad": 888938.0,
           "pct_suministro": 0.727,
           "coste_usd": null,
-          "valor_usd": 1284867465.0852628
+          "valor_usd": 1304963684.1762946
         },
         {
           "nombre": "The Ether Machine",
@@ -136,7 +136,7 @@
           "cantidad": 496712.0,
           "pct_suministro": 0.406,
           "coste_usd": null,
-          "valor_usd": 717945557.8650378
+          "valor_usd": 729174724.7778536
         },
         {
           "nombre": "Coinbase Global",
@@ -145,7 +145,7 @@
           "cantidad": 152649.0,
           "pct_suministro": 0.125,
           "coste_usd": 346292000.0,
-          "valor_usd": 220638260.12365347
+          "valor_usd": 224089195.6759945
         },
         {
           "nombre": "Bit Digital",
@@ -154,7 +154,7 @@
           "cantidad": 128636.75,
           "pct_suministro": 0.105,
           "coste_usd": 450300476.0,
-          "valor_usd": 185931049.06000945
+          "valor_usd": 188839139.73805255
         }
       ]
     }
