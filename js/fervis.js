@@ -16,6 +16,8 @@
   const CLAVE_GEMINI = 'fervis.geminiKey';
   const leerClaveGemini = () => { try { return localStorage.getItem(CLAVE_GEMINI) || ''; } catch (e) { return ''; } };
   const esGemini = (k) => /^(AIza|AQ\.)/.test(k);   // AIza: formato clásico; AQ.: el nuevo de Google
+  // Una clave de Gemini guardada antes en el hueco de Groq (versión anterior) se pasa sola a su sitio.
+  try { const v = localStorage.getItem(CLAVE_KEY) || ''; if (esGemini(v)) { localStorage.setItem(CLAVE_GEMINI, v); localStorage.removeItem(CLAVE_KEY); } } catch (e) { /* sin almacenamiento */ }
   const guardarClave = (k) => { try { if (k) localStorage.setItem(esGemini(k) ? CLAVE_GEMINI : CLAVE_KEY, k); else { localStorage.removeItem(CLAVE_KEY); localStorage.removeItem(CLAVE_GEMINI); } return true; } catch (e) { return false; } };
   // Lo que se pega suele venir de un .env: «GROQ_API_KEY=gsk_…», con comillas, con «export» delante o con saltos de línea. Se limpia solo.
   const limpiarClave = (texto) => String(texto || '').trim()
