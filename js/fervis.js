@@ -12,7 +12,11 @@
   // en la página entera: solo enmascarada (últimas 4 letras) y nunca va al código ni a GitHub.
   const CLAVE_KEY = 'fervis.groqKey';
   const leerClave = () => { try { return localStorage.getItem(CLAVE_KEY) || ''; } catch (e) { return ''; } };
-  const guardarClave = (k) => { try { if (k) localStorage.setItem(CLAVE_KEY, k); else localStorage.removeItem(CLAVE_KEY); return true; } catch (e) { return false; } };
+  // La de Google Gemini (empieza por «AIza» o, las nuevas, por «AQ.»), como en FvilTrade: contesta primero y Groq queda de respaldo. Mismas reglas que la de Groq.
+  const CLAVE_GEMINI = 'fervis.geminiKey';
+  const leerClaveGemini = () => { try { return localStorage.getItem(CLAVE_GEMINI) || ''; } catch (e) { return ''; } };
+  const esGemini = (k) => /^(AIza|AQ\.)/.test(k);   // AIza: formato clásico; AQ.: el nuevo de Google
+  const guardarClave = (k) => { try { if (k) localStorage.setItem(esGemini(k) ? CLAVE_GEMINI : CLAVE_KEY, k); else { localStorage.removeItem(CLAVE_KEY); localStorage.removeItem(CLAVE_GEMINI); } return true; } catch (e) { return false; } };
   // Lo que se pega suele venir de un .env: «GROQ_API_KEY=gsk_…», con comillas, con «export» delante o con saltos de línea. Se limpia solo.
   const limpiarClave = (texto) => String(texto || '').trim()
     .replace(/^export\s+/i, '').replace(/^bearer\s+/i, '')
@@ -146,8 +150,9 @@
   // entienda de la pregunta: cuántas, compras o ventas, bolsa o cripto…). Las herramientas leen los datos de ESTE navegador y de los JSON de la app.
   // A Groq la clave solo va en la cabecera de la petición. Los datos solo salen si el modelo llama a una herramienta (resumen_cartera manda todas las posiciones).
   const GROQ = 'https://api.groq.com/openai/v1';
+  const MODELO_GEMINI = 'gemini-flash-latest';   // el mismo que usa FvilTrade
   const MODELOS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];   // el primero que tenga la cuenta. Los llama (3.3-70b, 3.1-8b) los retiró Groq el 16-ago-2026: los colores de abajo se conservan por si vuelve alguno
-  const COLOR_MODELO = { 'llama-3.3-70b-versatile': 'azul', 'openai/gpt-oss-120b': 'amarillo', 'openai/gpt-oss-20b': 'verde', 'llama-3.1-8b-instant': 'turquesa' };   // color de su etiqueta (css/styles.css)
+  const COLOR_MODELO = { 'gemini-flash-latest': 'azul','llama-3.3-70b-versatile': 'azul', 'openai/gpt-oss-120b': 'amarillo', 'openai/gpt-oss-20b': 'verde', 'llama-3.1-8b-instant': 'turquesa' };   // color de su etiqueta (css/styles.css)
   const SISTEMA = 'Eres Fervis, el asistente de la cartera de inversión de esta persona. Responde siempre en castellano, breve y claro. Puedes usar markdown sencillo: **negrita** para títulos y datos clave, *cursiva*, `código` y listas con «- ». No uses tablas ni títulos con #. ' +
     'Para cualquier dato (valor de la cartera, operaciones, precios, indicadores) usa SIEMPRE las herramientas; nunca inventes cifras ni recuerdes datos de memoria. ' +
     'Si ninguna herramienta puede darte lo que piden, dilo con sinceridad y explica qué sí puedes consultar. Cada herramienta devuelve sus importes ya en la moneda indicada en su campo «moneda» (por defecto la que la persona tiene elegida en la app); cópialos tal cual vienen (ya formateados). ' +
@@ -201,16 +206,19 @@
   };
 
   let escalera = null, limitados = {}, historial = [];   // escalera: los MODELOS que tiene la cuenta, en orden; limitados: modelo → hasta cuándo no probarlo (ms)
-  async function pedirGroq(clave, cuerpo) {
+  // Proveedores con API compatible con OpenAI: el mismo formato de mensajes y herramientas vale para los dos.
+  const PROV = { gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', nombre: 'Google Gemini', clave: leerClaveGemini }, groq: { base: GROQ, nombre: 'Groq', clave: () => leerClave() } };
+  async function pedirGroq(clave, cuerpo, prov) {
+    const P = PROV[prov || 'groq'], nombre = P.nombre;
     let r;
-    try { r = await fetch(GROQ + cuerpo.ruta, { method: cuerpo.body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + clave }, cuerpo.body ? { 'Content-Type': 'application/json' } : {}), body: cuerpo.body, signal: AbortSignal.timeout(30000) }); }
-    catch (e) { throw new Error('No he podido conectar con Groq (¿sin internet?).'); }
-    if (r.status === 401) throw new Error('Groq no acepta tu clave (401). Revisa que esté entera en Ajustes.');
+    try { r = await fetch(P.base + cuerpo.ruta, { method: cuerpo.body ? 'POST' : 'GET', headers: Object.assign({ Authorization: 'Bearer ' + clave }, cuerpo.body ? { 'Content-Type': 'application/json' } : {}), body: cuerpo.body, signal: AbortSignal.timeout(30000) }); }
+    catch (e) { throw new Error('No he podido conectar con ' + nombre + ' (¿sin internet?).'); }
+    if (r.status === 401) { const e = new Error(nombre + ' no acepta tu clave (401). Revisa que esté entera en Ajustes.'); e.estado = 401; throw e; }
     if (!r.ok) {
-      const e = new Error(r.status === 429 ? 'Has llegado al límite gratuito de Groq (429). Espera un minuto y vuelve a preguntar.' : 'Groq ha fallado (código ' + r.status + ').');
+      const e = new Error(r.status === 429 ? 'Has llegado al límite gratuito de ' + nombre + ' (429). Espera un minuto y vuelve a preguntar.' : nombre + ' ha fallado (código ' + r.status + ').');
       e.estado = r.status;   // para decidir si se prueba otro modelo
       e.reintentarEn = parseInt(r.headers.get('retry-after'), 10) || null;   // segundos que pide esperar Groq; null si el navegador no deja leer la cabecera
-      try { if (typeof r.text === 'function') { e.detalle = (await r.text()).slice(0, 400); console.warn('Groq ' + r.status + ':', e.detalle); } } catch (x) { /* sin detalle */ }
+      try { if (typeof r.text === 'function') { e.detalle = (await r.text()).slice(0, 400); console.warn(nombre + ' ' + r.status + ':', e.detalle); } } catch (x) { /* sin detalle */ }
       throw e;
     }
     return r.json();
@@ -219,9 +227,10 @@
   const esperaPorError = (estado) => (estado === 429 ? 5 * 60000 : estado === 404 ? Infinity : estado >= 500 ? 60000 : null);
   // Pide la respuesta al primer modelo de la escalera que no esté apartado; si falla por límite, retirada o caída, lo aparta y prueba el siguiente.
   // Sin este dato, preguntado «¿qué modelo eres?» un modelo rellena con lo más famoso («GPT-4 de OpenAI»; medido en nandis el 21-sep-2026). Va por llamada: si cae a otro modelo, dice el nuevo.
-  const identidad = (modelo) => ' Modelo que te ejecuta ahora mismo: ' + modelo + ' (en la nube de Groq). Si te preguntan qué modelo, agente o IA eres, dilo tal cual y di que Fervis es tu nombre como asistente. ' +
-    'No afirmes ser ChatGPT, GPT-4, Claude, Gemini ni ningún otro modelo que no sea ese, ni inventes detalles de tu arquitectura.';
-  async function pedirConRespaldo(clave, conversacion) {
+  // Cada peldaño de la escalera es «proveedor · modelo» (lo mismo que se pinta debajo del mensaje).
+  const identidad = (etq) => ' Modelo que te ejecuta ahora mismo: ' + etq.split(' · ')[1] + ' (en la nube de ' + PROV[etq.split(' · ')[0]].nombre + '). Si te preguntan qué modelo, agente o IA eres, dilo tal cual y di que Fervis es tu nombre como asistente. ' +
+    'No afirmes ser ChatGPT, GPT-4, Claude ni ningún otro modelo que no sea ese, ni inventes detalles de tu arquitectura.';
+  async function pedirConRespaldo(conversacion) {
     let ultimo = null;
     const fallidos = new Set();   // modelos que dieron un 400 EN ESTA pregunta (llamada a herramienta mal formada): se prueba otro, pero no se apartan para las siguientes
     for (;;) {
@@ -229,15 +238,18 @@
       if (!modelo) {   // no queda ninguno: se dice claro, con la espera que pida Groq solo si el navegador la dejó leer
         const s = ultimo && ultimo.reintentarEn;
         const e = new Error(ultimo && ultimo.estado === 400
-          ? 'Ningún modelo de Groq ha conseguido responder a esta pregunta. Prueba a preguntarlo de otra forma.'
-          : 'Ahora mismo no puedo contestar: los modelos gratuitos de Groq están al límite o caídos.' + (s ? ' Groq pide esperar unos ' + (s < 90 ? s + ' segundos' : Math.ceil(s / 60) + ' minutos') + '.' : ' Prueba de nuevo en unos minutos.'));
+          ? 'Ningún modelo ha conseguido responder a esta pregunta. Prueba a preguntarlo de otra forma.'
+          : 'Ahora mismo no puedo contestar: los modelos gratuitos están al límite o caídos.' + (s ? ' Piden esperar unos ' + (s < 90 ? s + ' segundos' : Math.ceil(s / 60) + ' minutos') + '.' : ' Prueba de nuevo en unos minutos.'));
         e.estado = ultimo && ultimo.estado;
         throw e;
       }
-      try { return { r: await pedirGroq(clave, { ruta: '/chat/completions', body: JSON.stringify({ model: modelo, temperature: 0.2, max_tokens: 700, tools: HERRAMIENTAS, tool_choice: 'auto', messages: [{ role: 'system', content: SISTEMA + identidad(modelo) }].concat(conversacion) }) }), modelo }; }
+      const [prov, nombreModelo] = modelo.split(' · ');
+      // Gemini piensa antes de contestar y ese pensamiento gasta del mismo límite de salida: por eso le doy más margen.
+      try { return { r: await pedirGroq(PROV[prov].clave(), { ruta: '/chat/completions', body: JSON.stringify({ model: nombreModelo, temperature: 0.2, max_tokens: prov === 'gemini' ? 4096 : 700, tools: HERRAMIENTAS, tool_choice: 'auto', messages: [{ role: 'system', content: SISTEMA + identidad(modelo) }].concat(conversacion) }) }, prov), modelo }; }
       catch (e) {
         if (e.estado === 400) { fallidos.add(modelo); ultimo = e; continue; }
-        const espera = esperaPorError(e.estado);
+        // Si falla Gemini por lo que sea (clave mala incluida), se salta a Groq en vez de cortar la respuesta, como en FvilTrade.
+        const espera = prov === 'gemini' && esperaPorError(e.estado) === null ? (e.estado === 401 || e.estado === 403 ? Infinity : 60000) : esperaPorError(e.estado);
         if (espera === null) throw e;
         limitados[modelo] = Date.now() + espera;
         ultimo = e;
@@ -245,17 +257,22 @@
     }
   }
   async function responderConIA(pregunta) {
-    const clave = leerClave();
-    if (!escalera) {
-      const lista = ((await pedirGroq(clave, { ruta: '/models' })).data || []).map((m) => m.id);
-      escalera = MODELOS.filter((m) => lista.includes(m));
-      if (!escalera.length) { escalera = null; throw new Error('Tu cuenta de Groq no tiene ninguno de los modelos que uso con herramientas.'); }
+    if (!escalera) {   // primero Gemini (si hay clave), luego los modelos de Groq que tenga la cuenta
+      const pasos = leerClaveGemini() ? ['gemini · ' + MODELO_GEMINI] : [];
+      if (leerClave()) {
+        try {
+          const lista = ((await pedirGroq(leerClave(), { ruta: '/models' })).data || []).map((m) => m.id);
+          pasos.push(...MODELOS.filter((m) => lista.includes(m)).map((m) => 'groq · ' + m));
+        } catch (e) { if (!pasos.length) throw e; }   // con Gemini se sigue aunque Groq falle al listar
+      }
+      if (!pasos.length) throw new Error('Tu cuenta de Groq no tiene ninguno de los modelos que uso con herramientas.');
+      escalera = pasos;
     }
     const turno = [{ role: 'user', content: pregunta }];
     for (let vuelta = 0; vuelta < 4; vuelta++) {
-      const { r, modelo } = await pedirConRespaldo(clave, historial.concat(turno));
+      const { r, modelo } = await pedirConRespaldo(historial.concat(turno));
       const m = r.choices && r.choices[0] && r.choices[0].message;
-      if (!m) throw new Error('Groq ha contestado algo vacío.');
+      if (!m) throw new Error('El modelo ha contestado algo vacío.');
       if (!m.tool_calls || !m.tool_calls.length) {
         const texto = String(m.content || '').trim() || 'No he sabido qué contestar a eso.';
         historial = historial.concat(turno[0], { role: 'assistant', content: texto }).slice(-10);
@@ -274,7 +291,7 @@
     throw new Error('No he conseguido cerrar la respuesta. Prueba a preguntarlo de otra forma.');
   }
 
-  const bienvenida = () => leerClave()
+  const bienvenida = () => leerClave() || leerClaveGemini()
     ? 'Hola, soy Fervis. Pregúntame lo que quieras de tu cartera, tus operaciones o el mercado de la app.'
     : 'Hola, soy Fervis, el asistente de tu cartera. Sin clave solo sé respuestas básicas (valor de la cartera y cambios de hoy). Para hablar conmigo de verdad hará falta tu clave gratuita de Groq: pégala en Ajustes (el primer icono de arriba a la derecha).';
   let overlay = null, msgs = null, texto = null, ajustes = null, titulo = null, pintarEstado = () => {};
@@ -332,7 +349,8 @@
     if (rol.startsWith('fervis') && !sigueTanda) m.append(el('span', 'fervis-etiqueta', 'Fervis'));
     if (rol.startsWith('fervis') && !rol.includes('pensando')) pintarMarkdown(m, contenido); else m.append(contenido);
     // Quién contestó, debajo del mensaje (como en el Fervis de nandis); resaltado si fue un respaldo. Con textContent: nada de HTML.
-    if (modelo) m.append(el('small', 'fervis-modelo' + (COLOR_MODELO[modelo] ? ' m-' + COLOR_MODELO[modelo] : '') + (respaldo ? ' respaldo' : ''), 'groq · ' + modelo + (respaldo ? ' (respaldo)' : '')));
+    const color = modelo && COLOR_MODELO[modelo.split(' · ')[1]];   // modelo llega como «proveedor · modelo»
+    if (modelo) m.append(el('small', 'fervis-modelo' + (color ? ' m-' + color : '') + (respaldo ? ' respaldo' : ''), modelo + (respaldo ? ' (respaldo)' : '')));
     msgs.append(m);
     msgs.scrollTop = msgs.scrollHeight;
     return m;
@@ -349,7 +367,7 @@
     if (!q) return;
     mensaje('yo', q);
     const pensando = mensaje('fervis pensando', '…');
-    if (leerClave()) {
+    if (leerClave() || leerClaveGemini()) {
       responderConIA(q).catch((e) => ({ texto: e.message })).then((res) => { pensando.remove(); mensaje('fervis', res.texto, res.modelo, res.respaldo); });
       return;
     }
@@ -385,32 +403,37 @@
     // Ajustes: pegar (o quitar) la clave de Groq de este navegador
     ajustes = el('form', 'fervis-ajustes');
     ajustes.hidden = true; ajustes.autocomplete = 'off';
-    const ayuda = el('p', 'fervis-ayuda', 'Pega tu clave gratuita de Groq (se crea en ');
+    const ayuda = el('p', 'fervis-ayuda', 'Pega tu clave de Gemini (AIza… o AQ.…, de aistudio.google.com: contesta primero) o la gratuita de Groq (gsk_…, de respaldo; se crea en ');
     const enlace = el('a', '', 'console.groq.com');
     enlace.href = 'https://console.groq.com/keys'; enlace.target = '_blank'; enlace.rel = 'noopener noreferrer';
     ayuda.append(enlace, '). Se guarda solo en este navegador: no se sube a GitHub, ni se sincroniza, ni va en las exportaciones. Al preguntar, a Groq se envían tu pregunta y los datos que Fervis consulte para contestarte (por ejemplo, tus posiciones y su valor si preguntas por tu cartera, o tus operaciones si preguntas por ellas).');
     const campo = el('input', 'fervis-clave');
     campo.type = 'text'; campo.autocomplete = 'off'; campo.name = 'fervis-clave-groq'; campo.autocapitalize = 'off'; campo.setAttribute('data-lpignore', 'true'); campo.setAttribute('data-1p-ignore', 'true');   // tipo texto (se ve con puntos por CSS): así el gestor de contraseñas del navegador no la ofrece guardar ni rellenar
-     campo.spellcheck = false; campo.maxLength = 220; campo.placeholder = 'gsk_…'; campo.setAttribute('aria-label', 'Clave de Groq');
+     campo.spellcheck = false; campo.maxLength = 220; campo.placeholder = 'AIza… o gsk_…'; campo.setAttribute('aria-label', 'Clave de Gemini o de Groq');
     const guardar = el('button', 'fervis-mini', 'Guardar'); guardar.type = 'submit';
     const quitar = el('button', 'fervis-mini sec', 'Quitar clave'); quitar.type = 'button';
     const fila = el('div', 'fervis-fila'); fila.append(campo, guardar);
     const estado = el('p', 'fervis-estado'); estado.setAttribute('role', 'status');
-    pintarEstado = () => { const k = leerClave(); estado.textContent = k ? 'Clave guardada: ' + enmascarar(k) : 'Sin clave todavía.'; quitar.hidden = !k; };
+    pintarEstado = () => {
+      const k = leerClave(), g = leerClaveGemini();
+      estado.textContent = 'Gemini: ' + (g ? enmascarar(g) : 'sin clave') + ' · Groq: ' + (k ? enmascarar(k) : 'sin clave') + '.';
+      quitar.hidden = !k && !g;
+    };
     ajustes.append(ayuda, fila, estado, quitar);
     pintarEstado();
     ajustes.addEventListener('submit', (e) => {
       e.preventDefault();
       const k = limpiarClave(campo.value);
-      if (!k) { estado.textContent = 'Pega primero tu clave de Groq en el campo.'; return; }
+      if (!k) { estado.textContent = 'Pega primero tu clave (Gemini o Groq) en el campo.'; return; }
       if (!claveValida(k)) { estado.textContent = 'Eso no parece una clave: tiene espacios o no mide entre 20 y 300 caracteres. No se ha guardado.'; return; }
       if (!guardarClave(k)) { estado.textContent = 'No se ha podido guardar: el navegador no lo permite (¿modo privado?).'; return; }
       campo.value = '';   // la clave ya no se queda escrita en la página
+      escalera = null;    // la próxima pregunta rehace la lista de modelos con las claves nuevas
       pintarEstado();
-      mensaje('fervis', 'Clave guardada ✓ (' + enmascarar(k) + '). ' + (k.startsWith('gsk_') ? '' : 'Ojo: no empieza por gsk_, que es como empiezan las de Groq; si no funciona, revisa que la hayas copiado entera. ') +
-        'Ya puedo contestar con IA: se envían a Groq tu pregunta y los datos que consulte.');
+      mensaje('fervis', 'Clave de ' + (esGemini(k) ? 'Gemini' : 'Groq') + ' guardada ✓ (' + enmascarar(k) + '). ' + (esGemini(k) || k.startsWith('gsk_') ? '' : 'Ojo: no empieza por gsk_ (Groq) ni por AIza o AQ. (Gemini); si no funciona, revisa que la hayas copiado entera. ') +
+        'Ya puedo contestar con IA: primero Gemini y, si falla, Groq. Se les envían tu pregunta y los datos que consulte.');
     });
-    quitar.addEventListener('click', () => { guardarClave(''); campo.value = ''; pintarEstado(); mensaje('fervis', 'Clave quitada de este navegador.'); });
+    quitar.addEventListener('click', () => { guardarClave(''); escalera = null; campo.value = ''; pintarEstado(); mensaje('fervis', 'Clave quitada de este navegador.'); });
     ajustar.addEventListener('click', () => {
       ajustes.hidden = !ajustes.hidden;
       ajustar.setAttribute('aria-expanded', String(!ajustes.hidden));
