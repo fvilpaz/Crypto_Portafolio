@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-30T14:30:29+00:00",
+ "actualizado": "2026-12-31T14:42:35+00:00",
  "personas": [
   {
    "clave": "musk",
@@ -23,6 +23,16 @@
     }
    ],
    "operaciones": [
+    {
+     "fecha": "2026-12-29",
+     "emisor": "SPACE EXPLORATION TECHNOLOGIES CORP",
+     "simbolo": "SPCX",
+     "codigo": "G",
+     "acciones": 4112128.0,
+     "precio": 0.0,
+     "tipo": "D",
+     "tras": 827979542.0
+    },
     {
      "fecha": "2026-12-18",
      "emisor": "SPACE EXPLORATION TECHNOLOGIES CORP",
@@ -212,16 +222,6 @@
      "precio": 374.57,
      "tipo": "A",
      "tras": 410905052.0
-    },
-    {
-     "fecha": "2025-09-12",
-     "emisor": "Tesla, Inc.",
-     "simbolo": "TSLA",
-     "codigo": "P",
-     "acciones": 31019.0,
-     "precio": 376.145,
-     "tipo": "A",
-     "tras": 410936071.0
     }
    ]
   }
